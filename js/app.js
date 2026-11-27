@@ -5,13 +5,6 @@
 // Later this will be replaced with fetch() + localStorage caching:
 //   https://dummyjson.com/products?limit=100   (all products)
 //   https://dummyjson.com/products/<id>         (single product)
-import config from '../data-minifed.json' with { type: 'json' };// imports data 
-
-const products = config.products; // attatched products to variabel products 
-console.log(`Loaded ${products.length} products`, products); // informs / prints to console that the this amount of products were loaded
-
-const resultsContainer = document.getElementById('results'); // reaches result section in html and sets it to resultsConstainer
-
 
 /* =========================================================
    1. DATA
