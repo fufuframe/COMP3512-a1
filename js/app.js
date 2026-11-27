@@ -44,6 +44,13 @@
     }
   };
 
+  // TEMPORARY TEST — delete after it works
+Data.load().then(() => {
+  console.log(Data.all().length);   // 100
+  console.log(Data.categories());   // 11 names
+  console.log(Data.byId("5"));      // one product
+});
+
 
 
 
