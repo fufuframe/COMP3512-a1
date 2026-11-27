@@ -51,6 +51,8 @@ Data.load().then(() => {
   console.log(Data.byId("5"));      // one product
 });
 
+console.log("app.js is running");
+
 
 
 
