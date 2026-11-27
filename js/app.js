@@ -10,7 +10,47 @@ import config from '../data-minifed.json' with { type: 'json' };// imports data
 const products = config.products; // attatched products to variabel products 
 console.log(`Loaded ${products.length} products`, products); // informs / prints to console that the this amount of products were loaded
 
-const resultsContainer = document.getElementById('results'); // reaches result section in html and sets it to resultsConstainer 
+const resultsContainer = document.getElementById('results'); // reaches result section in html and sets it to resultsConstainer
+
+
+/* =========================================================
+   1. DATA
+   WHERE products come from.
+   ========================================================= */
+   const Data = {
+    products: [],
+  
+    // Load products  once
+    // otherwise fetch from the API and save a copy
+    async load() {
+      const cached = localStorage.getItem("products");
+      if (cached !== null) {
+        this.products = JSON.parse(cached);
+        return;
+      }
+  
+      const response = await fetch("https://dummyjson.com/products?limit=100");
+      const data = await response.json();
+      this.products = data.products;
+      localStorage.setItem("products", JSON.stringify(this.products));
+    },
+  
+    all() {
+      return this.products;
+    },
+  
+    // ids from data-attributes are strings ("14"), product ids are numbers (14)
+    byId(id) {
+      return this.products.find(product => product.id === Number(id));
+    },
+  
+    // A Set removes duplicates for us
+    categories() {
+      const names = this.products.map(product => product.category);
+      const unique = new Set(names);
+      return Array.from(unique).sort();
+    }
+  };
 
 
 
@@ -55,7 +95,13 @@ function createCard(product) { // create a card function basically creates and e
     resultsContainer.appendChild(createCard(product)); // during the loop, append / attach them to results/ the vairaible resultsContiner, after they have been returned fromm create card function
   }
 
-  
+// 1. Imports        (the JSON data) for now is from json
+// 2. DATA           ← Data object goes here
+// 3. CART
+// 4. UI HELPERS     (stars, productCard, showToast, formatPrice)
+// 5. VIEWS          (renderHome, renderBrowse, renderSingle, renderCart)
+// 6. ROUTER         (navigate + the one click listener)
+// 7. STARTUP        (await Data.load(), then show Home)
 
 
 
