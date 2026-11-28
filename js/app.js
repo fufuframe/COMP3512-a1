@@ -107,6 +107,49 @@ function productCard(product) {
 }
 
 
+/* =========================================================
+   6. ROUTER
+   Shows one view at a time and hides the rest.
+   ========================================================= */
+   const VIEWS = ["home", "browse", "singleproduct", "cart"];
+
+   function navigate(view, id) {
+     // show the one we want, hide the others
+     for (const name of VIEWS) {
+       document.getElementById(name).hidden = (name !== view);
+     }
+   
+     // Later steps will add the render calls here
+   
+     window.scrollTo(0, 0); // start each view at the top
+   }
+   
+   // ONE click listener for the whole page (event delegation).
+   document.addEventListener("click", function (e) {
+     const closeButton = e.target.closest("[data-close-about]");
+     if (closeButton) {
+       document.getElementById("about").close();
+       return;
+     }
+   
+     const navLink = e.target.closest("[data-view]");
+     if (navLink) {
+       e.preventDefault(); // stop href="#" from jumping the page
+   
+       // About is a dialog, not a view, so it opens differently
+       if (navLink.dataset.view === "about") {
+         document.getElementById("about").showModal();
+       } else {
+         navigate(navLink.dataset.view);
+       }
+       return;
+     }
+   
+     // Later steps add more checks here (add to cart, product cards...)
+   });
+
+
+
 
 
 
