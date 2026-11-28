@@ -148,6 +148,32 @@ function productCard(product) {
      // Later steps add more checks here (add to cart, product cards...)
    });
 
+   /* =========================================================
+   7. STARTUP
+   Wait for the data, then show Home.
+   ========================================================= */
+  async function start() {
+    try {
+      await Data.load();
+      console.log("Loaded", Data.all().length, "products");
+    } catch (error) {
+      document.querySelector("main").textContent = "Sorry, the products could not be loaded. Please refresh the page.";
+      console.error(error);
+      return;
+    }
+
+    // TEMPORARY TEST — delete after works
+    const grid = document.getElementById("results-grid");
+    for (const product of Data.all().slice(0, 8)) {
+      grid.appendChild(productCard(product));
+    }
+    showToast("Helpers are working!");
+
+    navigate("home");
+  }
+
+start();
+
 
 
 
