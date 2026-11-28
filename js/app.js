@@ -43,15 +43,42 @@
       return Array.from(unique).sort();
     }
   };
+  /* =========================================================
+   4. UI HELPERS
+   Small functions used by many views. Written once.
+   ========================================================= */
 
-  // TEMPORARY TEST — delete after it works
-Data.load().then(() => {
-  console.log(Data.all().length);   // 100
-  console.log(Data.categories());   // 11 names
-  console.log(Data.byId("5"));      // one product
-});
+// Creates an element with and class and text.
+function makeElement(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) {
+    el.className = className;
+  }
+  if (text !== undefined) {
+    el.textContent = text;
+  }
+  return el;
+}
 
-console.log("app.js is running");
+// turns 9.5 to "$9.50"
+function formatPrice(amount) {
+  return "$" + amount.toFixed(2);
+}
+
+// 4.6 -> "★★★★★ (4.6)"   (rounded to the nearest whole star)
+function stars(rating) {
+  const filled = Math.round(rating);
+  return "★".repeat(filled) + "☆".repeat(5 - filled) + " (" + rating.toFixed(1) + ")";
+}
+
+// "home-decoration" -> "home decoration"
+function categoryLabel(category) {
+  return category.replaceAll("-", " ");
+}
+
+
+
+
 
 
 
@@ -76,3 +103,4 @@ console.log("app.js is running");
 //  - filtering (name, category via Set, rating, price) + sort + clear
 //  - add-to-cart + localStorage persistence + cart count badge
 //  - about dialog
+
