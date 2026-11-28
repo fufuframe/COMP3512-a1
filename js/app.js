@@ -76,6 +76,36 @@ function categoryLabel(category) {
   return category.replaceAll("-", " ");
 }
 
+// Small message in the corner that disappears after 3 seconds
+function showToast(message) {
+  const host = document.getElementById("toast-host");
+  const toast = makeElement("div", "toast", message);
+  host.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+// One product card. Used by Home AND Browse.
+function productCard(product) {
+  const card = makeElement("div", "card");
+  card.dataset.product = product.id; // the click listener will read this
+
+  const img = document.createElement("img");
+  img.src = product.thumbnail;
+  img.alt = product.title;
+
+  const button = makeElement("button", "btn add-btn", "+ Add to Cart");
+  button.dataset.add = product.id;   // the click listener will read this too
+
+  card.append(
+    img,
+    makeElement("h3", "", product.title),
+    makeElement("p", "stars", stars(product.rating)),
+    makeElement("p", "price", formatPrice(product.price)),
+    button
+  );
+  return card;
+}
+
 
 
 
