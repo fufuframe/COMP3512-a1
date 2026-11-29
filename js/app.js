@@ -134,13 +134,14 @@ function renderSingle(id) {
     makeElement("p", "sku", "SKU: " + product.sku),
     buildTags(product.tags),
     buildStockStatus(product),
-    makeElement("p", "description", product.description)
+    makeElement("p", "description", product.description),
+    buildBuyRow(product)
   );
 
   const layout = makeElement("div", "single-layout");
   layout.append(image, info);
 
-  view.append(buildBreadcrumb(product), layout);
+  view.append(buildBreadcrumb(product), layout, buildTabs(product));
 }
 
 // Home > Category > Title   (only Home needs to work)
@@ -175,6 +176,124 @@ function buildStockStatus(product) {
     return makeElement("p", "in-stock", "✔ In stock (" + product.stock + " available)");
   }
   return makeElement("p", "out-of-stock", "✖ Out of stock");
+}
+
+// Quantity box + Add to Cart button
+function buildBuyRow(product) {
+  const row = makeElement("div", "buy-row");
+
+  const label = makeElement("label", "", "Quantity ");
+  label.htmlFor = "qty";
+
+  const input = document.createElement("input");
+  input.type = "number";
+  input.id = "qty";
+  input.min = "1";
+  input.value = "1"; // spec: quantity starts at 1
+
+  const button = makeElement("button", "btn btn-accent", "Add to Cart");
+  button.id = "single-add";
+  button.dataset.add = product.id;
+  if (product.stock === 0) {
+    button.disabled = true; // can't buy something out of stock
+  }
+
+  row.append(label, input, button);
+  return row;
+}
+
+// Quantity must be a whole number, at least 1
+function readQuantity() {
+  const qty = parseInt(document.getElementById("qty").value);
+  if (isNaN(qty) || qty < 1) {
+    return 1;
+  }
+  return qty;
+}
+
+// Two tab buttons + two panels (only one panel shows at a time)
+function buildTabs(product) {
+  const tabs = makeElement("section", "tabs");
+
+  const buttons = makeElement("div", "tab-buttons");
+  const specsButton = makeElement("button", "tab-button active", "Specifications");
+  specsButton.dataset.tab = "specs";
+  const reviewsButton = makeElement("button", "tab-button", "Reviews (" + product.reviews.length + ")");
+  reviewsButton.dataset.tab = "reviews";
+  buttons.append(specsButton, reviewsButton);
+
+  const specs = buildSpecs(product);
+  specs.id = "tab-specs";
+
+  const reviews = buildReviews(product.reviews);
+  reviews.id = "tab-reviews";
+  reviews.hidden = true; // Specifications shows first
+
+  tabs.append(buttons, specs, reviews);
+  return tabs;
+}
+
+// Show one tab panel, hide the other
+function showTab(name) {
+  for (const button of document.querySelectorAll(".tab-button")) {
+    if (button.dataset.tab === name) {
+      button.classList.add("active");
+    } else {
+      button.classList.remove("active");
+    }
+  }
+  for (const panel of document.querySelectorAll(".tab-panel")) {
+    panel.hidden = (panel.id !== "tab-" + name);
+  }
+}
+
+// One row of the specs table:  Label | Value
+function specRow(label, value) {
+  const row = makeElement("tr");
+  row.append(makeElement("th", "", label), makeElement("td", "", value));
+  return row;
+}
+
+function buildSpecs(product) {
+  const panel = makeElement("div", "tab-panel");
+  const table = makeElement("table", "specs-table");
+  const d = product.dimensions;
+
+  table.append(
+    specRow("Weight", product.weight + " kg"),
+    specRow("Dimensions", d.width + " × " + d.height + " × " + d.depth + " cm (W × H × D)"),
+    specRow("Warranty", product.warrantyInformation),
+    specRow("Shipping", product.shippingInformation),
+    specRow("Return Policy", product.returnPolicy)
+  );
+
+  panel.appendChild(table);
+  return panel;
+}
+
+function buildReviews(reviews) {
+  const panel = makeElement("div", "tab-panel");
+
+  if (reviews.length === 0) {
+    panel.appendChild(makeElement("p", "", "No reviews yet."));
+    return panel;
+  }
+
+  for (const review of reviews) {
+    // turn "2024-05-23T08:56:21.618Z" into "May 23, 2024"
+    const date = new Date(review.date).toLocaleDateString("en-CA", {
+      year: "numeric", month: "long", day: "numeric"
+    });
+
+    const box = makeElement("div", "review");
+    box.append(
+      makeElement("p", "stars", stars(review.rating)),
+      makeElement("p", "", review.comment),
+      makeElement("p", "review-meta", review.reviewerName + " · " + date)
+    );
+    panel.appendChild(box);
+  }
+  return panel;
 }
 
 
@@ -225,7 +344,14 @@ function buildStockStatus(product) {
     return;
     }
 
-  // Later steps add more checks here (add to cart, tabs...)
+  // Clicking a tab button switches the panel
+  const tabButton = e.target.closest("[data-tab]");
+  if (tabButton) {
+    showTab(tabButton.dataset.tab);
+    return;
+  }
+
+  // Later steps add more checks here (add to cart...)
    });
 
    /* =========================================================
