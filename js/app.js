@@ -105,6 +105,77 @@ function productCard(product) {
   );
   return card;
 }
+/* =========================================================
+   5. VIEWS
+   Each view has a render function that builds its content.
+   ========================================================= */
+
+   // Single Product
+function renderSingle(id) {
+  const view = document.getElementById("singleproduct");
+  view.innerHTML = ""; // clear the last product we showed
+
+  const product = Data.byId(id);
+  if (!product) {
+    view.appendChild(makeElement("p", "empty-msg", "Sorry, that product could not be found."));
+    return;
+  }
+
+  const image = document.createElement("img");
+  image.className = "single-image";
+  image.src = product.images[0]; // first image in the list
+  image.alt = product.title;
+
+  const info = makeElement("div", "single-info");
+  info.append(
+    makeElement("h1", "", product.title),
+    makeElement("p", "price big", formatPrice(product.price)),
+    makeElement("p", "stars", stars(product.rating)),
+    makeElement("p", "sku", "SKU: " + product.sku),
+    buildTags(product.tags),
+    buildStockStatus(product),
+    makeElement("p", "description", product.description)
+  );
+
+  const layout = makeElement("div", "single-layout");
+  layout.append(image, info);
+
+  view.append(buildBreadcrumb(product), layout);
+}
+
+// Home > Category > Title   (only Home needs to work)
+function buildBreadcrumb(product) {
+  const crumb = makeElement("nav", "breadcrumb");
+
+  const homeLink = makeElement("a", "", "Home");
+  homeLink.href = "#";
+  homeLink.dataset.view = "home"; // the click listener already handles data-view
+
+  crumb.append(
+    homeLink,
+    " > ",
+    makeElement("span", "", categoryLabel(product.category)),
+    " > ",
+    makeElement("span", "", product.title)
+  );
+  return crumb;
+}
+
+// Each tag becomes a little "pill"
+function buildTags(tags) {
+  const box = makeElement("div", "tags");
+  for (const tag of tags) {
+    box.appendChild(makeElement("span", "pill", tag));
+  }
+  return box;
+}
+
+function buildStockStatus(product) {
+  if (product.stock > 0) {
+    return makeElement("p", "in-stock", "✔ In stock (" + product.stock + " available)");
+  }
+  return makeElement("p", "out-of-stock", "✖ Out of stock");
+}
 
 
 /* =========================================================
@@ -119,7 +190,9 @@ function productCard(product) {
        document.getElementById(name).hidden = (name !== view);
      }
    
-     // Later steps will add the render calls here
+     if (view === "singleproduct") {
+      renderSingle(id);
+     }
    
      window.scrollTo(0, 0); // start each view at the top
    }
@@ -145,7 +218,14 @@ function productCard(product) {
        return;
      }
    
-     // Later steps add more checks here (add to cart, product cards...)
+     // Clicking anywhere on a product card opens that product
+    const card = e.target.closest("[data-product]");
+    if (card) {
+      navigate("singleproduct", card.dataset.product);
+    return;
+    }
+
+  // Later steps add more checks here (add to cart, tabs...)
    });
 
    /* =========================================================
