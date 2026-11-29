@@ -42,7 +42,64 @@
       const unique = new Set(names);
       return Array.from(unique).sort();
     }
-  };
+};
+  /* =========================================================
+   3. CART
+   Stores a small list like [{ id: 3, qty: 2 }] in localStorage.
+   Product details are looked up from Data when we draw the cart.
+   ========================================================= */
+const Cart = {
+  KEY: "cart",
+
+  // get the saved list (or an empty list if nothing is saved yet)
+  read() {
+    const saved = localStorage.getItem(this.KEY);
+    if (saved === null) {
+      return [];
+    }
+    return JSON.parse(saved);
+  },
+
+  // save the list and update the number in the header
+  write(items) {
+    localStorage.setItem(this.KEY, JSON.stringify(items));
+    updateCartCount();
+  },
+
+  add(id, qty) {
+    const items = this.read();
+    const existing = items.find(item => item.id === id);
+    if (existing) {
+      existing.qty = existing.qty + qty; // already in cart: add to its quantity
+    } else {
+      items.push({ id: id, qty: qty });  // new item
+    }
+    this.write(items);
+  },
+
+  remove(id) {
+    const items = this.read().filter(item => item.id !== id);
+    this.write(items);
+  },
+
+  clear() {
+    this.write([]);
+  },
+
+  // total number of items (adds up all the quantities)
+  count() {
+    let total = 0;
+    for (const item of this.read()) {
+      total = total + item.qty;
+    }
+    return total;
+  }
+};
+
+// Shows the cart total in the header (HTML line 26: #cart-count)
+function updateCartCount() {
+  document.getElementById("cart-count").textContent = Cart.count();
+}
   /* =========================================================
    4. UI HELPERS
    Small functions used by many views. Written once.
@@ -374,7 +431,7 @@ function buildReviews(reviews) {
       grid.appendChild(productCard(product));
     }
     showToast("Helpers are working!");
-
+    updateCartCount(); // show the saved cart count on page load
     navigate("home");
   }
 
@@ -408,4 +465,3 @@ start();
 //  - filtering (name, category via Set, rating, price) + sort + clear
 //  - add-to-cart + localStorage persistence + cart count badge
 //  - about dialog
-
