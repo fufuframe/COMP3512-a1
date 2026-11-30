@@ -162,6 +162,13 @@ function productCard(product) {
   );
   return card;
 }
+// Adds to the cart and tells the user with a toast
+function addToCart(id, qty) {
+  Cart.add(id, qty);
+  const product = Data.byId(id);
+  showToast("Added " + qty + " × " + product.title + " to your cart");
+}
+
 /* =========================================================
    5. VIEWS
    Each view has a render function that builds its content.
@@ -353,6 +360,164 @@ function buildReviews(reviews) {
   return panel;
 }
 
+// Cart 
+function renderCart() {
+  const view = document.getElementById("cart");
+  view.innerHTML = ""; // start fresh every time
+
+  const items = Cart.read();
+  const list = makeElement("div", "cart-items");
+  let merchandise = 0; // running total of all line subtotals
+
+  if (items.length === 0) {
+    list.appendChild(makeElement("p", "empty-msg", "Your cart is empty. Head to Browse to find something you like!"));
+  }
+
+  for (const item of items) {
+    const product = Data.byId(item.id);
+    if (product) {
+      const subtotal = product.price * item.qty;
+      merchandise = merchandise + subtotal;
+      list.appendChild(cartRow(product, item.qty, subtotal));
+    }
+  }
+
+  const layout = makeElement("div", "cart-layout");
+  layout.append(list, buildCartSummary(merchandise, items.length === 0));
+
+  view.append(makeElement("h1", "view-title", "Your Cart"), layout);
+}
+
+// One row in the cart: image, title, price, qty, subtotal, remove button
+function cartRow(product, qty, subtotal) {
+  const row = makeElement("div", "cart-row");
+
+  const img = document.createElement("img");
+  img.src = product.thumbnail;
+  img.alt = product.title;
+
+  const removeButton = makeElement("button", "remove-btn", "✕");
+  removeButton.dataset.remove = product.id;
+  removeButton.title = "Remove item";
+
+  row.append(
+    img,
+    makeElement("span", "cart-title", product.title),
+    makeElement("span", "", formatPrice(product.price)),
+    makeElement("span", "", "Qty: " + qty),
+    makeElement("span", "cart-subtotal", formatPrice(subtotal)),
+    removeButton
+  );
+  return row;
+}
+
+// Shipping prices: method -> destination -> cost
+const SHIPPING_RATES = {
+  standard: { canada: 10, us: 15, international: 20 },
+  express:  { canada: 25, us: 25, international: 30 },
+  priority: { canada: 35, us: 50, international: 50 }
+};
+
+// What the user picked in the two dropdowns.
+// Kept here so the choice stays the same when the cart redraws.
+const cartOptions = {
+  method: "standard",
+  destination: "canada"
+};
+
+function calculateShipping(merchandise) {
+  if (merchandise === 0) {
+    return 0; // nothing in the cart
+  }
+  if (merchandise > 500) {
+    return 0; // free shipping over $500
+  }
+  return SHIPPING_RATES[cartOptions.method][cartOptions.destination];
+}
+
+// 5% tax, Canada only
+function calculateTax(merchandise) {
+  if (cartOptions.destination === "canada") {
+    return merchandise * 0.05;
+  }
+  return 0;
+}
+
+// A labelled dropdown. choices = [{ value: "...", label: "..." }, ...]
+function buildSelect(labelText, id, choices, selectedValue, isDisabled) {
+  const label = makeElement("label", "cart-option", labelText);
+  const select = document.createElement("select");
+  select.id = id;
+  select.disabled = isDisabled;
+
+  for (const choice of choices) {
+    const option = makeElement("option", "", choice.label);
+    option.value = choice.value;
+    if (choice.value === selectedValue) {
+      option.selected = true;
+    }
+    select.appendChild(option);
+  }
+
+  label.appendChild(select);
+  return label;
+}
+
+// One line of the summary:  Label ........ $00.00
+function summaryLine(labelText, valueText, className) {
+  const line = makeElement("div", "summary-line " + className);
+  line.append(makeElement("span", "", labelText), makeElement("span", "", valueText));
+  return line;
+}
+
+// The right-hand box: dropdowns, totals and the Checkout button
+function buildCartSummary(merchandise, isEmpty) {
+  const box = makeElement("aside", "summary-box");
+
+  const methodSelect = buildSelect("Shipping method", "shipping-method", [
+    { value: "standard", label: "Standard" },
+    { value: "express", label: "Express" },
+    { value: "priority", label: "Priority" }
+  ], cartOptions.method, isEmpty);
+
+  const destinationSelect = buildSelect("Destination", "destination", [
+    { value: "canada", label: "Canada" },
+    { value: "us", label: "United States" },
+    { value: "international", label: "International" }
+  ], cartOptions.destination, isEmpty);
+
+  // do the math with numbers, only format when showing it
+  const shipping = calculateShipping(merchandise);
+  const tax = calculateTax(merchandise);
+  const total = merchandise + shipping + tax;
+
+  let shippingText = formatPrice(shipping);
+  if (merchandise > 500) {
+    shippingText = "FREE";
+  }
+
+  const checkoutButton = makeElement("button", "btn btn-accent", "Checkout");
+  checkoutButton.id = "checkout";
+  checkoutButton.disabled = isEmpty; // can't check out an empty cart
+
+  box.append(
+    methodSelect,
+    destinationSelect,
+    makeElement("p", "hint", "Free shipping on orders over $500."),
+    summaryLine("Merchandise", formatPrice(merchandise), ""),
+    summaryLine("Shipping", shippingText, ""),
+    summaryLine("Tax", formatPrice(tax), ""),
+    summaryLine("Total", formatPrice(total), "summary-total"),
+    checkoutButton
+  );
+  return box;
+}
+
+function checkout() {
+  showToast("Order placed! Thank you for shopping with Nimbus.");
+  Cart.clear();
+  navigate("home");
+}
 
 /* =========================================================
    6. ROUTER
@@ -368,7 +533,10 @@ function buildReviews(reviews) {
    
      if (view === "singleproduct") {
       renderSingle(id);
+     } else if (view === "cart") {
+      renderCart();
      }
+    
    
      window.scrollTo(0, 0); // start each view at the top
    }
@@ -393,7 +561,16 @@ function buildReviews(reviews) {
        }
        return;
      }
-   
+       // Add to Cart buttons (check BEFORE cards, because the card button is inside a card)
+    const addButton = e.target.closest("[data-add]");
+    if (addButton) {
+      let qty = 1;
+      if (addButton.id === "single-add") {
+        qty = readQuantity(); // Single Product page uses the quantity box
+      }
+      addToCart(Number(addButton.dataset.add), qty);
+      return;
+    }
      // Clicking anywhere on a product card opens that product
     const card = e.target.closest("[data-product]");
     if (card) {
@@ -408,8 +585,33 @@ function buildReviews(reviews) {
     return;
   }
 
-  // Later steps add more checks here (add to cart...)
-   });
+  // Remove button on a cart row
+  const removeButton = e.target.closest("[data-remove]");
+  if (removeButton) {
+    Cart.remove(Number(removeButton.dataset.remove));
+    renderCart(); // redraw the cart (totals update too)
+    return;
+    
+    }
+
+  // Checkout button in the cart
+  const checkoutButton = e.target.closest("#checkout");
+  if (checkoutButton) {
+    checkout();
+    return;
+  }
+  });
+
+  // Dropdowns use the "change" event (not click)
+  document.addEventListener("change", function (e) {
+    if (e.target.id === "shipping-method") {
+      cartOptions.method = e.target.value;
+      renderCart();
+    } else if (e.target.id === "destination") {
+      cartOptions.destination = e.target.value;
+      renderCart();
+    }
+  });
 
    /* =========================================================
    7. STARTUP
