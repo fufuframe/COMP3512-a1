@@ -518,7 +518,166 @@ function checkout() {
   Cart.clear();
   navigate("home");
 }
+// ---------- Browse ----------
+// All the active filters live in this one object
+const filters = {
+  name: "",
+  categories: new Set(), // checked categories
+  ratings: new Set(),    // checked star levels (1-5)
+  under: null,           // price must be LESS than this
+  over: null             // price must be MORE than this
+};
 
+// One checkbox with a label, e.g.  [ ] beauty
+function buildCheckbox(className, value, labelText) {
+  const label = makeElement("label", "check");
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.className = className;
+  input.value = value;
+  label.append(input, " " + labelText);
+  return label;
+}
+
+// Build the category and rating checkboxes ONCE (called from start)
+function buildFilterControls() {
+  const categoryBox = document.getElementById("filter-categories");
+  for (const category of Data.categories()) { // categories() uses a Set
+    categoryBox.appendChild(buildCheckbox("category-box", category, categoryLabel(category)));
+  }
+
+  const ratingBox = document.getElementById("filter-rating");
+  for (let n = 5; n >= 1; n--) {
+    ratingBox.appendChild(buildCheckbox("rating-box", n, "★".repeat(n) + "☆".repeat(5 - n)));
+  }
+}
+
+// A product must pass EVERY active filter (AND)
+function matchesFilters(product) {
+  if (!product.title.toLowerCase().includes(filters.name.toLowerCase())) {
+    return false;
+  }
+  if (filters.categories.size > 0 && !filters.categories.has(product.category)) {
+    return false;
+  }
+  if (filters.ratings.size > 0 && !filters.ratings.has(Math.round(product.rating))) {
+    return false;
+  }
+  if (filters.under !== null && product.price >= filters.under) {
+    return false;
+  }
+  if (filters.over !== null && product.price <= filters.over) {
+    return false;
+  }
+  return true;
+}
+
+function sortProducts(list, sortBy) {
+  if (sortBy === "name") {
+    list.sort((a, b) => a.title.localeCompare(b.title));
+  } else if (sortBy === "price") {
+    list.sort((a, b) => a.price - b.price);
+  } else if (sortBy === "category") {
+    list.sort(function (a, b) {
+      if (a.category === b.category) {
+        return a.title.localeCompare(b.title); // same category: A-Z by name
+      }
+      return a.category.localeCompare(b.category);
+    });
+  }
+}
+
+// The one pipeline: filter -> sort -> draw. Every control calls this.
+function applyFilters() {
+  const results = Data.all().filter(matchesFilters);
+  sortProducts(results, document.getElementById("sort-select").value);
+
+  const grid = document.getElementById("results-grid");
+  grid.innerHTML = "";
+  for (const product of results) {
+    grid.appendChild(productCard(product));
+  }
+
+  let countText = results.length + " results";
+  if (results.length === 1) {
+    countText = "1 result";
+  }
+  document.getElementById("result-count").textContent = countText;
+  document.getElementById("no-matches").hidden = (results.length > 0);
+  updateActiveGroups(); // show which filter groups are in use
+
+}
+
+function renderBrowse() {
+  applyFilters();
+}
+// Empty box = no limit
+function readPrice(value) {
+  if (value === "") {
+    return null;
+  }
+  return Number(value);
+}
+
+// Update the filters object from whichever input changed, then redraw
+function handleFilterChange(input) {
+  if (input.id === "filter-name") {
+    filters.name = input.value.trim();
+  } else if (input.id === "filter-under") {
+    filters.under = readPrice(input.value);
+  } else if (input.id === "filter-over") {
+    filters.over = readPrice(input.value);
+  } else if (input.classList.contains("category-box")) {
+    if (input.checked) {
+      filters.categories.add(input.value);
+    } else {
+      filters.categories.delete(input.value);
+    }
+  } else if (input.classList.contains("rating-box")) {
+    if (input.checked) {
+      filters.ratings.add(Number(input.value));
+    } else {
+      filters.ratings.delete(Number(input.value));
+    }
+  }
+
+  applyFilters();
+}
+
+// Highlight an accordion group when it has something selected
+function markGroup(groupName, isActive) {
+  const group = document.querySelector('.accordion[data-group="' + groupName + '"]');
+  if (isActive) {
+    group.classList.add("has-selection");
+  } else {
+    group.classList.remove("has-selection");
+  }
+}
+
+function updateActiveGroups() {
+  markGroup("name", filters.name !== "");
+  markGroup("category", filters.categories.size > 0);
+  markGroup("rating", filters.ratings.size > 0);
+  markGroup("price", filters.under !== null || filters.over !== null);
+}
+
+// Reset every filter (the object AND the inputs on screen)
+function clearFilters() {
+  filters.name = "";
+  filters.categories.clear();
+  filters.ratings.clear();
+  filters.under = null;
+  filters.over = null;
+
+  document.getElementById("filter-name").value = "";
+  document.getElementById("filter-under").value = "";
+  document.getElementById("filter-over").value = "";
+  for (const box of document.querySelectorAll("#filter input[type=checkbox]")) {
+    box.checked = false;
+  }
+
+  applyFilters();
+}
 /* =========================================================
    6. ROUTER
    Shows one view at a time and hides the rest.
@@ -535,6 +694,8 @@ function checkout() {
       renderSingle(id);
      } else if (view === "cart") {
       renderCart();
+     } else if (view === "browse") {
+      renderBrowse();
      }
     
    
@@ -599,6 +760,19 @@ function checkout() {
   if (checkoutButton) {
     checkout();
     return;
+  } 
+
+  // Clear All button on Browse
+  const clearButton = e.target.closest("#clear-all");
+  if (clearButton) {
+    clearFilters();
+    return;
+  } 
+  // Accordion header: open/close its panel
+  const accHeader = e.target.closest(".acc-header");
+  if (accHeader) {
+    accHeader.parentElement.classList.toggle("open");
+    return;
   }
   });
 
@@ -610,8 +784,17 @@ function checkout() {
     } else if (e.target.id === "destination") {
       cartOptions.destination = e.target.value;
       renderCart();
+    } else if (e.target.id === "sort-select") {
+      applyFilters(); // re-sort, filters stay the same
     }
   });
+
+    // Typing or ticking anything inside the Browse filter sidebar
+    document.addEventListener("input", function (e) {
+      if (e.target.closest("#filter")) {
+        handleFilterChange(e.target);
+      }
+    });
 
    /* =========================================================
    7. STARTUP
@@ -627,12 +810,7 @@ function checkout() {
       return;
     }
 
-    // TEMPORARY TEST — delete after works
-    const grid = document.getElementById("results-grid");
-    for (const product of Data.all().slice(0, 8)) {
-      grid.appendChild(productCard(product));
-    }
-    showToast("Helpers are working!");
+    buildFilterControls(); // category + rating checkboxes
     updateCartCount(); // show the saved cart count on page load
     navigate("home");
   }

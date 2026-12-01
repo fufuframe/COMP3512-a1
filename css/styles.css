@@ -2,7 +2,7 @@
 
 [hidden] { display: none !important; }
 
-   #results {
+   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 1rem;
@@ -27,9 +27,11 @@
     cursor: pointer;         
   }
   
-  .card .title {
+  .card h3 {
+    font-size: 1rem;
     font-weight: 600;
     margin: 0.5rem 0 0.25rem;
+    flex-grow: 1;   /* pushes price + button to the bottom so cards line up */
   }
   
   .card .price {
@@ -38,4 +40,42 @@
     margin-bottom: 0.5rem;
   }
   
+  /* Browse: highlight filter groups that are in use */
+  .accordion.has-selection .acc-header { 
+    color: #e07a5f; 
+    font-weight: 700; 
+  }
+  .accordion.has-selection .acc-header span:first-child::after { content: " ●"; font-size: 0.7em; }
   
+  /* Browse: accordions (panel hidden unless the group has class "open") */
+  .acc-panel { 
+    display: none; 
+    padding: 0.5rem 0 1rem; 
+  }
+  .accordion.open .acc-panel { 
+    display: block; 
+  }
+
+  .acc-header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    background: none;
+    border: none;
+    padding: 0.75rem 0;
+    font: inherit;
+    cursor: pointer;
+  }
+  .chev { 
+    transition: transform 0.2s; 
+  }
+  .accordion.open .chev { 
+    transform: rotate(180deg); 
+  }  /* ▾ flips to ▴ when open */
+
+  .check { 
+    display: block; 
+    padding: 2px 0; 
+    text-transform: capitalize; 
+    cursor: pointer; 
+  }
