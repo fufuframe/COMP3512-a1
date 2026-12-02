@@ -678,6 +678,31 @@ function clearFilters() {
 
   applyFilters();
 }
+// ---------- Home ----------
+function renderHome() {
+  const view = document.getElementById("home");
+  view.innerHTML = "";
+
+  // Big banner at the top
+  const hero = makeElement("section", "hero");
+  const browseButton = makeElement("button", "btn btn-accent", "Start Browsing");
+  browseButton.dataset.view = "browse"; // the click listener already handles data-view
+  hero.append(
+    makeElement("h1", "", "Everything you need, one click away."),
+    makeElement("p", "", "Beauty, furniture, groceries, tech and more. Browse the full catalogue and find something you'll love."),
+    browseButton
+  );
+
+  // Top 8 highest-rated products
+  // slice() makes a copy so sorting doesn't change the original order
+  const topRated = Data.all().slice().sort((a, b) => b.rating - a.rating).slice(0, 8);
+  const grid = makeElement("div", "grid featured-grid");
+  for (const product of topRated) {
+    grid.appendChild(productCard(product));
+  }
+
+  view.append(hero, makeElement("h2", "section-title", "Top Rated Picks"), grid);
+}
 /* =========================================================
    6. ROUTER
    Shows one view at a time and hides the rest.
@@ -690,7 +715,9 @@ function clearFilters() {
        document.getElementById(name).hidden = (name !== view);
      }
    
-     if (view === "singleproduct") {
+     if (view === "home") {
+      renderHome();
+     } else if (view === "singleproduct") {
       renderSingle(id);
      } else if (view === "cart") {
       renderCart();
