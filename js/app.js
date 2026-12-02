@@ -4,6 +4,11 @@
 // json retrieval  replaced with fetch() + localStorage caching:
 //   https://dummyjson.com/products?limit=100   (all products)
 //   https://dummyjson.com/products/<id>         (single product)
+//
+// References (course material):
+//   COMP 3512 Lab 9b  - <dialog> element + toast notifications
+//   COMP 3512 Lab 10  - localStorage caching
+//   COMP 3512 Assignment 2 spec / build guide  - SPA structure, routing, event delegation
 
 /* =========================================================
    1. DATA
@@ -14,6 +19,10 @@
   
     // Load products  once
     // otherwise fetch from the API and save a copy
+    // Reference: fetch() requests the product data from the API - https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch
+    // Reference: async/await waits for the fetch to finish - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function
+    // Reference: localStorage caches the data so we only fetch once - https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage
+    // Reference: JSON.parse / JSON.stringify convert the data to and from text - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON
     async load() {
       const cached = localStorage.getItem("products");
       if (cached !== null) {
@@ -32,11 +41,15 @@
     },
   
     // ids from data-attributes are strings ("14"), product ids are numbers (14)
+    // Reference: Array find() returns the first matching item (also used by Cart.add) - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/find
     byId(id) {
       return this.products.find(product => product.id === Number(id));
     },
   
     // A Set removes duplicates for us
+    // Reference: Set stores only the unique category names - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set
+    // Reference: Array.from() turns the Set into an array - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/from
+    // Reference: map() pulls the category out of each product - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map
     categories() {
       const names = this.products.map(product => product.category);
       const unique = new Set(names);
@@ -48,6 +61,8 @@
    Stores a small list like [{ id: 3, qty: 2 }] in localStorage.
    Product details are looked up from Data when we draw the cart.
    ========================================================= */
+// Reference: localStorage keeps the cart between visits - https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage
+// Reference: JSON.parse / JSON.stringify store the list as text - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON
 const Cart = {
   KEY: "cart",
 
@@ -77,6 +92,7 @@ const Cart = {
     this.write(items);
   },
 
+  // Reference: Array filter() keeps every item except the removed one - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/filter
   remove(id) {
     const items = this.read().filter(item => item.id !== id);
     this.write(items);
@@ -106,6 +122,8 @@ function updateCartCount() {
    ========================================================= */
 
 // Creates an element with and class and text.
+// Reference: createElement() builds a new DOM element - https://developer.mozilla.org/en-US/docs/Web/API/Document/createElement
+// Reference: textContent sets element text safely - https://developer.mozilla.org/en-US/docs/Web/API/Node/textContent
 function makeElement(tag, className, text) {
   const el = document.createElement(tag);
   if (className) {
@@ -118,22 +136,27 @@ function makeElement(tag, className, text) {
 }
 
 // turns 9.5 to "$9.50"
+// Reference: toFixed(2) formats the price to two decimals - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/toFixed
 function formatPrice(amount) {
   return "$" + amount.toFixed(2);
 }
 
 // 4.6 -> "★★★★★ (4.6)"   (rounded to the nearest whole star)
+// Reference: Math.round() for the nearest whole star - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/round
+// Reference: String repeat() repeats the star character - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/repeat
 function stars(rating) {
   const filled = Math.round(rating);
   return "★".repeat(filled) + "☆".repeat(5 - filled) + " (" + rating.toFixed(1) + ")";
 }
 
 // "home-decoration" -> "home decoration"
+// Reference: replaceAll() swaps hyphens for spaces - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replaceAll
 function categoryLabel(category) {
   return category.replaceAll("-", " ");
 }
 
 // Small message in the corner that disappears after 3 seconds
+// Reference: setTimeout() removes the toast after a delay - https://developer.mozilla.org/en-US/docs/Web/API/setTimeout
 function showToast(message) {
   const host = document.getElementById("toast-host");
   const toast = makeElement("div", "toast", message);
@@ -142,6 +165,8 @@ function showToast(message) {
 }
 
 // One product card. Used by Home AND Browse.
+// Reference: data-* attributes via dataset tag the card with its product id - https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/data-*
+// Reference: append() adds several child elements at once - https://developer.mozilla.org/en-US/docs/Web/API/Element/append
 function productCard(product) {
   const card = makeElement("div", "card");
   card.dataset.product = product.id; // the click listener will read this
@@ -267,6 +292,7 @@ function buildBuyRow(product) {
 }
 
 // Quantity must be a whole number, at least 1
+// Reference: parseInt() reads the typed quantity as a whole number - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/parseInt
 function readQuantity() {
   const qty = parseInt(document.getElementById("qty").value);
   if (isNaN(qty) || qty < 1) {
@@ -298,6 +324,7 @@ function buildTabs(product) {
 }
 
 // Show one tab panel, hide the other
+// Reference: classList add/remove/toggle switches state (also used by markGroup and the accordion toggle) - https://developer.mozilla.org/en-US/docs/Web/API/Element/classList
 function showTab(name) {
   for (const button of document.querySelectorAll(".tab-button")) {
     if (button.dataset.tab === name) {
@@ -335,6 +362,7 @@ function buildSpecs(product) {
   return panel;
 }
 
+// Reference: Date toLocaleDateString() formats the review date - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toLocaleDateString
 function buildReviews(reviews) {
   const panel = makeElement("div", "tab-panel");
 
@@ -553,6 +581,7 @@ function buildFilterControls() {
 }
 
 // A product must pass EVERY active filter (AND)
+// Reference: String includes() + toLowerCase() perform the name search - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/includes
 function matchesFilters(product) {
   if (!product.title.toLowerCase().includes(filters.name.toLowerCase())) {
     return false;
@@ -572,6 +601,8 @@ function matchesFilters(product) {
   return true;
 }
 
+// Reference: Array sort() orders the results with a compare function - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort
+// Reference: String localeCompare() sorts product names A-Z - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/localeCompare
 function sortProducts(list, sortBy) {
   if (sortBy === "name") {
     list.sort((a, b) => a.title.localeCompare(b.title));
@@ -662,6 +693,7 @@ function updateActiveGroups() {
 }
 
 // Reset every filter (the object AND the inputs on screen)
+// Reference: querySelectorAll() selects every checkbox to reset - https://developer.mozilla.org/en-US/docs/Web/API/Document/querySelectorAll
 function clearFilters() {
   filters.name = "";
   filters.categories.clear();
@@ -679,6 +711,7 @@ function clearFilters() {
   applyFilters();
 }
 // ---------- Home ----------
+// Reference: Array slice() copies before sorting and takes the top 8 - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/slice
 function renderHome() {
   const view = document.getElementById("home");
   view.innerHTML = "";
@@ -709,6 +742,8 @@ function renderHome() {
    ========================================================= */
    const VIEWS = ["home", "browse", "singleproduct", "cart"];
 
+   // Reference: hidden attribute shows the active view and hides the rest - https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/hidden
+   // Reference: window.scrollTo() jumps to the top on each view change - https://developer.mozilla.org/en-US/docs/Web/API/Window/scrollTo
    function navigate(view, id) {
      // show the one we want, hide the others
      for (const name of VIEWS) {
@@ -730,7 +765,12 @@ function renderHome() {
    }
    
    // ONE click listener for the whole page (event delegation).
+   // Reference: addEventListener() registers an event handler - https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener
+   // Reference: event delegation: one listener handles clicks for the whole page - https://javascript.info/event-delegation
+   // Reference: closest() finds the nearest ancestor with the data attribute - https://developer.mozilla.org/en-US/docs/Web/API/Element/closest
+   // Reference: preventDefault() stops the href="#" links from jumping the page - https://developer.mozilla.org/en-US/docs/Web/API/Event/preventDefault
    document.addEventListener("click", function (e) {
+     // Reference: <dialog> element: showModal() opens and close() closes the About modal - https://developer.mozilla.org/en-US/docs/Web/HTML/Element/dialog
      const closeButton = e.target.closest("[data-close-about]");
      if (closeButton) {
        document.getElementById("about").close();
@@ -804,6 +844,7 @@ function renderHome() {
   });
 
   // Dropdowns use the "change" event (not click)
+  // Reference: change event fires when a <select> dropdown value changes - https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/change_event
   document.addEventListener("change", function (e) {
     if (e.target.id === "shipping-method") {
       cartOptions.method = e.target.value;
@@ -817,6 +858,7 @@ function renderHome() {
   });
 
     // Typing or ticking anything inside the Browse filter sidebar
+    // Reference: input event fires as the user types in the filters - https://developer.mozilla.org/en-US/docs/Web/API/Element/input_event
     document.addEventListener("input", function (e) {
       if (e.target.closest("#filter")) {
         handleFilterChange(e.target);
@@ -827,6 +869,7 @@ function renderHome() {
    7. STARTUP
    Wait for the data, then show Home.
    ========================================================= */
+  // Reference: try...catch handles the case where the data fails to load - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch
   async function start() {
     try {
       await Data.load();
